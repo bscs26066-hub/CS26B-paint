@@ -12,6 +12,7 @@ int main() {
      int red = 0;
     int green = 0;
     int blue = 0;
+    int brushSize = 2;
 
     int y = 0;
     while (y < img.H) {
@@ -30,6 +31,10 @@ int main() {
     cout << "Press 2 for Red" << endl;
     cout << "Press 3 for Blue" << endl;
     cout << "Press C to clear canvas" << endl;
+    cout << "Press 4 to Increase Brush Size" << endl;
+    cout << "Press 5 to Decrease Brush Size" << endl;
+    cout << "Press E for Eraser" << endl;
+    
 
     while (display(img, 60)) {
         // is_key_pressed: true only ONCE per key press
@@ -75,26 +80,48 @@ int main() {
         }
 
         // is_mouse_left_down: true in EVERY frame while the button is held
-        if (is_mouse_left_down()) {
-            Position pos = get_mouse_pos();
+       if (is_mouse_left_down()) {
 
-            // 5x5 patch (25 pixels around cursor), clamped to image bounds
-            int dy = -2;
-            while (dy <= 2) {
-                int dx = -2;
-                while (dx <= 2) {
-                    int px = pos.x + dx;
-                    int py = pos.y + dy;
-                    if (px >= 0 && px < img.W && py >= 0 && py < img.H) {
-                        img.pic[py][px][0] = red;
-                        img.pic[py][px][1] = green;
-                        img.pic[py][px][2] = blue;
-                    }
-                    dx++;
-                }
-                dy++;
+    Position pos = get_mouse_pos();
+
+    int dy = -brushSize;
+    while (dy <= brushSize) {
+
+        int dx = -brushSize;
+        while (dx <= brushSize) {
+
+            int px = pos.x + dx;
+            int py = pos.y + dy;
+
+            if (px >= 0 && px < img.W && py >= 0 && py < img.H) {
+
+                img.pic[py][px][0] = red;
+                img.pic[py][px][1] = green;
+                img.pic[py][px][2] = blue;
+
             }
+
+            dx++;
         }
+
+        dy++;
+    }
+}
+        if (is_key_pressed('4')) {
+    brushSize++;
+}
+
+if (is_key_pressed('5')) {
+    if (brushSize > 1) {
+        brushSize--;
+    }
+}
+
+if (is_key_pressed('E')) {
+    red = 255;
+    green = 255;
+    blue = 255;
+}
     }
 
     return 0;
