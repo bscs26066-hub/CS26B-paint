@@ -346,6 +346,179 @@ bool loadBMP(Picture &p, string filename)
 
     return true;
 }
+void line(Picture &p, int x1, int y1,
+          int x2, int y2,
+          int r, int g, int b)
+{
+    int dx = abs(x2 - x1);
+    int dy = abs(y2 - y1);
+
+    int sx = (x1 < x2) ? 1 : -1;
+    int sy = (y1 < y2) ? 1 : -1;
+
+    int error = dx - dy;
+
+    while (true)
+    {
+        setPixel(p, x1, y1, r, g, b);
+
+        if (x1 == x2 && y1 == y2)
+            break;
+
+        int e2 = 2 * error;
+
+        if (e2 > -dy)
+        {
+            error -= dy;
+            x1 += sx;
+        }
+
+        if (e2 < dx)
+        {
+            error += dx;
+            y1 += sy;
+        }
+    }
+}
+void circle(Picture &p, int cx, int cy,
+            int radius, int r, int g, int b)
+{
+    int y = -radius;
+
+    while (y <= radius)
+    {
+        int x = -radius;
+
+        while (x <= radius)
+        {
+            if (x * x + y * y <= radius * radius)
+            {
+                setPixel(p, cx + x, cy + y, r, g, b);
+            }
+
+            x++;
+        }
+
+        y++;
+    }
+}
+void triangle(Picture &p, int x1, int y1,
+              int x2, int y2,
+              int x3, int y3,
+              int r, int g, int b)
+{
+    line(p, x1, y1, x2, y2, r, g, b);
+    line(p, x2, y2, x3, y3, r, g, b);
+    line(p, x3, y3, x1, y1, r, g, b);
+}
+void shape(Picture &p, int type,
+           int x, int y,
+           int r, int g, int b)
+{
+    if (type == 1)
+    {
+        rectangle(p, x, y, x + 60, y + 40,
+                  r, g, b);
+    }
+
+    else if (type == 2)
+    {
+        circle(p, x, y, 30, r, g, b);
+    }
+
+    else if (type == 3)
+    {
+        triangle(p, x, y - 30,
+                 x - 30, y + 30,
+                 x + 30, y + 30,
+                 r, g, b);
+    }
+}
+void text(Picture &p, int x, int y,
+          string message,
+          int r, int g, int b)
+{
+    const int digits[10][7] = {
+        {14,17,19,21,25,17,14},
+        {4,12,4,4,4,4,14},
+        {14,17,1,2,4,8,31},
+        {30,1,1,14,1,1,30},
+        {2,6,10,18,31,2,2},
+        {31,16,16,30,1,1,30},
+        {14,16,16,30,17,17,14},
+        {31,1,2,4,8,8,8},
+        {14,17,17,14,17,17,14},
+        {14,17,17,15,1,1,14}
+    };
+
+    int startX = x;
+
+    for (int i = 0; i < message.length(); i++)
+    {
+        if (message[i] == ' ')
+        {
+            startX += 6;
+            continue;
+        }
+
+        if (message[i] < '0' || message[i] > '9')
+            continue;
+
+        int number = message[i] - '0';
+
+        int row = 0;
+
+        while (row < 7)
+        {
+            int col = 0;
+
+            while (col < 5)
+            {
+                if (digits[number][row] &
+                    (1 << (4 - col)))
+                {
+                    setPixel(p, startX + col,
+                             y + row, r, g, b);
+                }
+
+                col++;
+            }
+
+            row++;
+        }
+
+        startX += 6;
+    }
+}
+int read_number()
+{
+    int number;
+
+    cout << "Enter a number: ";
+    cin >> number;
+
+    return number;
+}
+
+void arc(Picture &p, int cx, int cy,
+         int radius, int startAngle, int endAngle,
+         int r, int g, int b)
+{
+    int angle = startAngle;
+
+    while (angle <= endAngle) {
+
+        double rad = angle * 3.14159265 / 180.0;
+
+        int x = cx + (int)(radius * cos(rad));
+        int y = cy + (int)(radius * sin(rad));
+
+        setPixel(p, x, y, r, g, b);
+
+        angle++;
+    }
+}
+
 
 int main() {
     img.W = 400;
@@ -355,6 +528,10 @@ int main() {
     int green = 0;
     int blue = 0;
     int brushSize = 2;
+     int tool = 0;
+    int startX = 0;
+    int startY = 0;
+    bool drawing = false;
 
     int y = 0;
     while (y < img.H) {
@@ -384,6 +561,14 @@ int main() {
     cout << "Press X for Crop" << endl;
     cout << "Press S for Scale" << endl;
     cout << "Press H for Stretch" << endl;
+    cout << "Press D for Freehand" << endl;
+    cout << "Press L for Line" << endl;
+    cout << "Press R for Rectangle" << endl;
+    cout << "Press O for Circle" << endl;
+    cout << "Press Y for Triangle" << endl;
+    cout << "Press A for Arc" << endl;
+    cout << "Press N for Number Text" << endl;
+    cout << "Press P for Predefined Shape" << endl;
     
 
     while (display(img, 60)) {
@@ -425,12 +610,16 @@ int main() {
         
         if (is_mouse_left_pressed()) {
             Position pos = get_mouse_pos();
+              startX = pos.x;
+              startY = pos.y;
+              drawing = true;
+
             cout << "Clicked at " << pos.x << ", " << pos.y
                 << " after " << get_time() << " seconds\n";
         }
 
         
-       if (is_mouse_left_down()) {
+       if (is_mouse_left_down() && tool == 0) {
 
     Position pos = get_mouse_pos();
 
@@ -457,6 +646,71 @@ int main() {
         dy++;
     }
 }
+
+
+if (drawing && !is_mouse_left_down()) {
+
+    Position pos = get_mouse_pos();
+
+    int endX = pos.x;
+    int endY = pos.y;
+
+    
+    if (tool == 1) {
+        line(img, startX, startY, endX, endY,
+             red, green, blue);
+    }
+
+    
+    else if (tool == 2) {
+
+        int x1 = startX;
+        int y1 = startY;
+        int x2 = endX;
+        int y2 = endY;
+
+        
+        if (x1 > x2) {
+            int temp = x1;
+            x1 = x2;
+            x2 = temp;
+        }
+
+        if (y1 > y2) {
+            int temp = y1;
+            y1 = y2;
+            y2 = temp;
+        }
+
+        rectangle(img, x1, y1, x2, y2,
+                  red, green, blue);
+    }
+
+    
+    else if (tool == 3) {
+
+        int dx = endX - startX;
+        int dy = endY - startY;
+
+        int radius = (int)sqrt(dx * dx + dy * dy);
+
+        circle(img, startX, startY, radius,
+               red, green, blue);
+    }
+
+    
+    else if (tool == 4) {
+
+        triangle(img,
+                 (startX + endX) / 2, startY,
+                 startX, endY,
+                 endX, endY,
+                 red, green, blue);
+    }
+
+    drawing = false;
+}
+
         if (is_key_pressed('4')) {
     brushSize++;
 }
@@ -516,7 +770,43 @@ if (is_key_pressed('S')) {
 if (is_key_pressed('H')) {
     stretch(img, 600, 400);
 }
+// Select drawing tools
+
+if (is_key_pressed('D')) {
+    tool = 0;
+}
+
+if (is_key_pressed('L')) {
+    tool = 1;
+}
+
+if (is_key_pressed('R')) {
+    tool = 2;
+}
+
+if (is_key_pressed('O')) {
+    tool = 3;
+}
+
+if (is_key_pressed('Y')) {
+    tool = 4;
+}
+
+if (is_key_pressed('A')) {
+    tool = 5;
+}
+if (is_key_pressed('P')) {
+    shape(img, 1, 100, 100, red, green, blue);
+}
+if (is_key_pressed('N')) {
+
+    int number = read_number();
+
+    text(img, 10, 10, to_string(number),
+         red, green, blue);
+}
     }
+    close_display();
 
     return 0;
 }
